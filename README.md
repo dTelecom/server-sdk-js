@@ -210,7 +210,7 @@ Moderation runs on your backend: it gets the media (a bot subscribed to the room
 
 ## Webhooks
 
-Nodes POST room events to the URLs in a participant's token. Pass them when creating the token:
+Nodes POST participant and track events to the webhook URLs in that participant's token. Pass the URLs when creating the token.
 
 ```typescript
 await cloud.createToken({
@@ -220,7 +220,7 @@ await cloud.createToken({
 });
 ```
 
-Events arrive for that participant: `participant_joined`, `participant_left`, `track_published`, `track_unpublished`, plus `room_started` and `room_finished`. Each delivery is signed by the sending node. `WebhookReceiver` checks the node against the node registry, verifies the signature and the body hash, and decodes the event. It needs the raw request body.
+The node delivers `participant_joined`, `participant_left`, `track_published` and `track_unpublished` for that participant. Each delivery is signed by the sending node. `WebhookReceiver` checks the node against the node registry, verifies the signature and the body hash, and decodes the event. It needs the raw request body. [Webhook delivery guide](https://docs.dtelecom.org/rooms/webhooks/)
 
 ```typescript
 import { WebhookReceiver } from '@dtelecom/server-sdk-js';

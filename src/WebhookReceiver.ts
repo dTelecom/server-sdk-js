@@ -21,8 +21,10 @@ export type WebhookEventWithOptionalFields = Omit<WebhookEvent, 'room'> & {
 };
 
 /**
- * Verifies and decodes node webhooks. Nodes sign each delivery with their own Ed25519 key;
- * the receiver checks the key against the node registry (`SOLANA_REGISTRY_AUTHORITY` and
+ * Verifies and decodes node webhooks. dTelecom Cloud delivers participant_joined,
+ * participant_left, track_published and track_unpublished for the token holder.
+ * Nodes sign each delivery with their own Ed25519 key. The receiver checks the key
+ * against the node registry (`SOLANA_REGISTRY_AUTHORITY` and
  * friends select the network, see `contract`).
  */
 export class WebhookReceiver {
