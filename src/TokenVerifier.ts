@@ -14,7 +14,7 @@ const clockToleranceMs = 60 * 1000;
 
 /** Verifies EdDSA tokens issued by a base58 Ed25519 public key, such as a node's key. */
 export class TokenVerifier {
-  private readonly verifyJwt: (token: string) => any;
+  private readonly verifyJwt: (token: string) => unknown;
 
   constructor(publicKey: string) {
     const publicKeyPem = crypto

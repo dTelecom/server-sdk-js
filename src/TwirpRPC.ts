@@ -8,7 +8,7 @@ const defaultPrefix = '/twirp';
 
 export const livekitPackage = 'livekit';
 export interface Rpc {
-  request(service: string, method: string, data: any, headers?: any): Promise<string>;
+  request(service: string, method: string, data: unknown, headers?: unknown): Promise<string>;
 }
 
 /**
@@ -38,7 +38,7 @@ export class TwirpRpc {
   async request<T>(
     service: string,
     method: string,
-    data: any,
+    data: unknown,
     headers?: Record<string, string>,
   ): Promise<T> {
     const url = `${this.prefix}/${this.pkg}.${service}/${method}`;

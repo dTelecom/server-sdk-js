@@ -1,13 +1,15 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
 import http from 'http';
 import type { AddressInfo } from 'net';
 
 import type { AdminToken, CloudClient } from './CloudClient';
 import { NodeApiError, RoomNotLiveError, RoomServiceClient } from './RoomServiceClient';
 
-type Call = { method: string; authorization?: string; body: any };
+type Call = { method: string; authorization?: string; body: Record<string, unknown> };
 
 /** A stub node whose Twirp answers come from a script keyed by method name. */
-function startNode(answer: (method: string, body: any) => { status: number; body: any }) {
+function startNode(answer: (method: string, body: unknown) => { status: number; body: unknown }) {
   const calls: Call[] = [];
   const server = http.createServer((req, res) => {
     let raw = '';
@@ -65,27 +67,31 @@ describe('RoomServiceClient', () => {
       const svc = new RoomServiceClient(cloud);
 
       await svc.removeParticipant('room1', 'bob');
-      expect(a.calls.map((c) => c.method)).toEqual(['ListParticipants']);
-      expect(b.calls.map((c) => c.method)).toEqual(['ListParticipants', 'RemoveParticipant']);
-      expect(b.calls[1].authorization).toBe('Bearer admin-1');
-      expect(b.calls[1].body).toEqual({ room: 'room1', identity: 'bob' });
+      assert.deepEqual(
+        a.calls.map((c) => c.method),
+        ['ListParticipants'],
+      );
+      assert.deepEqual(
+        b.calls.map((c) => c.method),
+        ['ListParticipants', 'RemoveParticipant'],
+      );
+      assert.equal(b.calls[1].authorization, 'Bearer admin-1');
+      assert.deepEqual(b.calls[1].body, { room: 'room1', identity: 'bob' });
 
       const participants = await svc.listParticipants('room1');
-      expect(participants.map((p) => p.identity).sort()).toEqual(['alice', 'bob']);
+      assert.deepEqual(participants.map((p) => p.identity).sort(), ['alice', 'bob']);
 
       await svc.sendData('room1', new Uint8Array([104, 105]), 0, { topic: 'chat' });
       await svc.deleteRoom('room1');
-      expect(a.calls.map((c) => c.method)).toEqual([
-        'ListParticipants',
-        'ListParticipants',
-        'SendData',
-        'DeleteRoom',
-      ]);
-      expect(b.calls.map((c) => c.method)).not.toContain('SendData');
-      expect(b.calls.map((c) => c.method)).not.toContain('DeleteRoom');
+      assert.deepEqual(
+        a.calls.map((c) => c.method),
+        ['ListParticipants', 'ListParticipants', 'SendData', 'DeleteRoom'],
+      );
+      assert.ok(!b.calls.map((c) => c.method).includes('SendData'));
+      assert.ok(!b.calls.map((c) => c.method).includes('DeleteRoom'));
 
       // One admin token serves every call until it nears expiry.
-      expect(calls).toEqual(['room1']);
+      assert.deepEqual(calls, ['room1']);
     } finally {
       a.close();
       b.close();
@@ -108,14 +114,20 @@ describe('RoomServiceClient', () => {
         new Uint8Array([1]),
         0,
       );
-      expect(up.calls.map((c) => c.method)).toEqual(['SendData']);
+      assert.deepEqual(
+        up.calls.map((c) => c.method),
+        ['SendData'],
+      );
 
       const err = await new RoomServiceClient(fakeCloud([refusing.url, up.url]).cloud)
         .sendData('room1', new Uint8Array([1]), 0)
         .catch((e) => e);
-      expect(err).toBeInstanceOf(NodeApiError);
-      expect(err.status).toBe(400);
-      expect(up.calls.map((c) => c.method)).toEqual(['SendData']);
+      assert.ok(err instanceof NodeApiError);
+      assert.equal(err.status, 400);
+      assert.deepEqual(
+        up.calls.map((c) => c.method),
+        ['SendData'],
+      );
     } finally {
       down.close();
       up.close();
@@ -128,10 +140,10 @@ describe('RoomServiceClient', () => {
     try {
       const svc = new RoomServiceClient(fakeCloud([a.url]).cloud);
       const err = await svc.removeParticipant('room1', 'ghost').catch((e) => e);
-      expect(err).toBeInstanceOf(NodeApiError);
-      expect(err.code).toBe('not_found');
-      expect(err.status).toBe(404);
-      expect(err.apiUrl).toBe(a.url);
+      assert.ok(err instanceof NodeApiError);
+      assert.equal(err.code, 'not_found');
+      assert.equal(err.status, 404);
+      assert.equal(err.apiUrl, a.url);
     } finally {
       a.close();
     }
@@ -139,9 +151,9 @@ describe('RoomServiceClient', () => {
 
   it('treats a room nobody joined as already gone, and refuses participant calls on it', async () => {
     const svc = new RoomServiceClient(fakeCloud([]).cloud);
-    await expect(svc.deleteRoom('empty')).resolves.toBeUndefined();
-    await expect(svc.listParticipants('empty')).resolves.toEqual([]);
-    await expect(svc.removeParticipant('empty', 'x')).rejects.toBeInstanceOf(RoomNotLiveError);
+    assert.equal(await svc.deleteRoom('empty'), undefined);
+    assert.deepEqual(await svc.listParticipants('empty'), []);
+    await assert.rejects(svc.removeParticipant('empty', 'x'), RoomNotLiveError);
   });
 
   it('does not cache a room without nodes', async () => {
@@ -149,7 +161,7 @@ describe('RoomServiceClient', () => {
     const svc = new RoomServiceClient(cloud);
     await svc.listParticipants('empty');
     await svc.listParticipants('empty');
-    expect(calls).toEqual(['empty', 'empty']);
+    assert.deepEqual(calls, ['empty', 'empty']);
   });
 
   it('refreshes the admin token when it is about to expire', async () => {
@@ -159,8 +171,11 @@ describe('RoomServiceClient', () => {
       const svc = new RoomServiceClient(cloud);
       await svc.removeParticipant('room1', 'x');
       await svc.removeParticipant('room1', 'y');
-      expect(calls).toEqual(['room1', 'room1']);
-      expect(a.calls.map((c) => c.authorization)).toEqual(['Bearer admin-1', 'Bearer admin-2']);
+      assert.deepEqual(calls, ['room1', 'room1']);
+      assert.deepEqual(
+        a.calls.map((c) => c.authorization),
+        ['Bearer admin-1', 'Bearer admin-2'],
+      );
     } finally {
       a.close();
     }
@@ -183,14 +198,15 @@ describe('RoomServiceClient', () => {
       const rs = new RoomServiceClient(fakeCloud([node.url]).cloud);
       await rs.updateSubscriptions('demo', 'carol', ['TR_1', 'TR_3', 'TR_2'], false);
       const call = node.calls.find((c) => c.method === 'UpdateSubscriptions')!;
-      expect(call.body.subscribe ?? false).toBe(false); // toJSON leaves out the default
-      expect(call.body.trackSids ?? []).toEqual([]);
-      expect(call.body.participantTracks).toEqual([
+      assert.equal(call.body.subscribe ?? false, false); // toJSON leaves out the default
+      assert.deepEqual(call.body.trackSids ?? [], []);
+      assert.deepEqual(call.body.participantTracks, [
         { participantSid: 'PA_A', trackSids: ['TR_1', 'TR_2'] },
         { participantSid: 'PA_B', trackSids: ['TR_3'] },
       ]);
-      await expect(rs.updateSubscriptions('demo', 'carol', ['TR_X'], true)).rejects.toThrow(
-        'track TR_X is not published',
+      await assert.rejects(
+        rs.updateSubscriptions('demo', 'carol', ['TR_X'], true),
+        /track TR_X is not published/,
       );
     } finally {
       node.close();

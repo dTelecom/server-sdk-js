@@ -1,3 +1,5 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
 import http from 'http';
 import type { AddressInfo } from 'net';
 
@@ -9,11 +11,11 @@ type Recorded = {
   method: string;
   path: string;
   headers: http.IncomingHttpHeaders;
-  json?: any;
+  json?: unknown;
   form?: FormData;
 };
 
-type Answer = { status: number; body: any; headers?: Record<string, string>; raw?: Buffer };
+type Answer = { status: number; body: unknown; headers?: Record<string, string>; raw?: Buffer };
 
 /** A stub of the cloud: records each request, parsing JSON and multipart bodies, and answers. */
 function startCloud(answer: (req: Recorded) => Answer) {
@@ -106,37 +108,37 @@ describe('CloudClient speech sessions', () => {
         language: 'en',
         webrtcSessionId: 'w1',
       });
-      expect(stt).toEqual({
+      assert.deepEqual(stt, {
         sessionId: 's1',
         token: 'key1',
         serverUrl: 'https://speech.example',
         streamUrl: 'wss://speech.example/v1/stream',
         expiresAt: new Date('2030-01-01T00:00:00Z'),
       });
-      expect(cloud.requests[0].headers.authorization).toBe('Bearer key:secret');
-      expect(cloud.requests[0].json).toEqual({
+      assert.equal(cloud.requests[0].headers.authorization, 'Bearer key:secret');
+      assert.deepEqual(cloud.requests[0].json, {
         duration_minutes: 30,
         language: 'en',
         webrtc_session_id: 'w1',
       });
 
-      expect(await cloud.client.stt.extend('s1', 600)).toEqual({
+      assert.deepEqual(await cloud.client.stt.extend('s1', 600), {
         token: 'key2',
         expiresAt: new Date('2030-01-01T01:00:00Z'),
       });
-      expect(cloud.requests[1].json).toEqual({ session_id: 's1', additional_minutes: 10 });
+      assert.deepEqual(cloud.requests[1].json, { session_id: 's1', additional_minutes: 10 });
 
       // A cloud without stream_url: the address is built from server_url.
       const tts = await cloud.client.tts.createSession({ maxCharacters: 1000, voice: 'af_heart' });
-      expect(tts.streamUrl).toBe('https://speech.example/v1/stream');
-      expect(cloud.requests[2].json).toEqual({ max_characters: 1000, voice: 'af_heart' });
+      assert.equal(tts.streamUrl, 'https://speech.example/v1/stream');
+      assert.deepEqual(cloud.requests[2].json, { max_characters: 1000, voice: 'af_heart' });
 
-      expect(await cloud.client.tts.extend('s1', 2000)).toEqual({
+      assert.deepEqual(await cloud.client.tts.extend('s1', 2000), {
         token: 'key3',
         maxCharacters: 3000,
         expiresAt: new Date('2030-01-01T02:00:00Z'),
       });
-      expect(cloud.requests[3].json).toEqual({ session_id: 's1', additional_characters: 2000 });
+      assert.deepEqual(cloud.requests[3].json, { session_id: 's1', additional_characters: 2000 });
     } finally {
       cloud.close();
     }
@@ -170,30 +172,30 @@ describe('CloudClient file jobs', () => {
         language: 'en',
         diarize: false,
       });
-      expect(created).toEqual({ id: 'job 1', status: 'queued' });
+      assert.deepEqual(created, { id: 'job 1', status: 'queued' });
       const upload = cloud.requests[0];
-      expect(upload.path).toBe('/v1/transcriptions/jobs');
-      expect(upload.headers['idempotency-key']).toBe('upload:1');
+      assert.equal(upload.path, '/v1/transcriptions/jobs');
+      assert.equal(upload.headers['idempotency-key'], 'upload:1');
       const file = upload.form!.get('file') as File;
-      expect(file.name).toBe('call.wav');
-      expect(await file.text()).toBe('RIFF....');
-      expect(upload.form!.get('language')).toBe('en');
-      expect(upload.form!.get('diarize')).toBe('false');
+      assert.equal(file.name, 'call.wav');
+      assert.equal(await file.text(), 'RIFF....');
+      assert.equal(upload.form!.get('language'), 'en');
+      assert.equal(upload.form!.get('diarize'), 'false');
 
       const got = await cloud.client.transcriptions.get('job 1');
-      expect(cloud.requests[1].path).toBe('/v1/transcriptions/jobs/job%201');
-      expect(got.durationSeconds).toBe(2.5);
-      expect(got.result!.media).toEqual({
+      assert.equal(cloud.requests[1].path, '/v1/transcriptions/jobs/job%201');
+      assert.equal(got.durationSeconds, 2.5);
+      assert.deepEqual(got.result!.media, {
         sampleCount: 40000,
         sampleRate: 16000,
         channels: 1,
         durationSeconds: 2.5,
       });
-      expect(got.result!.speakerSegments).toEqual([{ start: 0, end: 1, speaker: 'SPEAKER_00' }]);
-      expect(got.result!.timingType).toBe('segment');
+      assert.deepEqual(got.result!.speakerSegments, [{ start: 0, end: 1, speaker: 'SPEAKER_00' }]);
+      assert.equal(got.result!.timingType, 'segment');
 
       await cloud.client.transcriptions.delete('job 1');
-      expect(cloud.requests[2].method).toBe('DELETE');
+      assert.equal(cloud.requests[2].method, 'DELETE');
     } finally {
       cloud.close();
     }
@@ -229,20 +231,20 @@ describe('CloudClient file jobs', () => {
         inputFormat: 'ssml',
         watermark: false,
       });
-      expect(cloud.requests[0].json).toEqual({
+      assert.deepEqual(cloud.requests[0].json, {
         text: 'Hello',
         voice: 'af_heart',
         input_format: 'ssml',
         watermark: false,
       });
-      expect(cloud.requests[0].headers['idempotency-key']).toBe('wav-1');
+      assert.equal(cloud.requests[0].headers['idempotency-key'], 'wav-1');
 
       const job = await cloud.client.wav.get('wav1');
-      expect(job.result!.sampleRate).toBe(48000);
+      assert.equal(job.result!.sampleRate, 48000);
 
       const audio = await cloud.client.wav.download('wav1');
-      expect(Buffer.from(await audio.arrayBuffer()).toString()).toBe('WAVE');
-      expect(cloud.requests[2].path).toBe('/v1/tts/jobs/wav1/audio');
+      assert.equal(Buffer.from(await audio.arrayBuffer()).toString(), 'WAVE');
+      assert.equal(cloud.requests[2].path, '/v1/tts/jobs/wav1/audio');
     } finally {
       cloud.close();
     }
@@ -281,19 +283,19 @@ describe('CloudClient requests', () => {
         target: 'es',
         idempotencyKey: 't-1',
       });
-      expect(running.status).toBe('running');
-      expect(cloud.requests[0].json).toEqual({ q: 'Hello', target: 'es' });
-      expect(cloud.requests[0].headers['idempotency-key']).toBe('t-1');
+      assert.equal(running.status, 'running');
+      assert.deepEqual(cloud.requests[0].json, { q: 'Hello', target: 'es' });
+      assert.equal(cloud.requests[0].headers['idempotency-key'], 't-1');
 
       const done = await cloud.client.getTranslation('t1');
-      expect(done.result).toEqual({
+      assert.deepEqual(done.result, {
         translatedText: 'Hola',
         source: 'auto',
         target: 'es',
         detectedLanguage: { language: 'en', confidence: 0.9 },
         usage: { characters: 5, outputTokens: 3 },
       });
-      expect(done.chargedMicrocredits).toBe('25');
+      assert.equal(done.chargedMicrocredits, '25');
     } finally {
       cloud.close();
     }
@@ -332,33 +334,33 @@ describe('CloudClient requests', () => {
         source: 'screen',
         webrtcSessionId: 'w1',
       });
-      expect(vision.result!.answer).toBe('A cat');
-      expect(vision.result!.outputTokenLimitReached).toBe(false);
+      assert.equal(vision.result!.answer, 'A cat');
+      assert.equal(vision.result!.outputTokenLimitReached, false);
       const form = cloud.requests[0].form!;
-      expect((form.get('image') as File).size).toBe(3);
-      expect(form.get('question')).toBe('What is it?');
-      expect(form.get('source')).toBe('screen');
-      expect(form.get('session_id')).toBe('w1');
+      assert.equal((form.get('image') as File).size, 3);
+      assert.equal(form.get('question'), 'What is it?');
+      assert.equal(form.get('source'), 'screen');
+      assert.equal(form.get('session_id'), 'w1');
 
       const audio = await cloud.client.moderation.audio({
         audio: new Blob([new Uint8Array(4)]),
         idempotencyKey: 'm-1',
         language: 'en',
       });
-      expect(audio.result!.evidence.yesProbability).toBe(0.01);
-      expect(audio.result!.usage).toEqual({ audioSamples: 16000, sampleRate: 16000 });
-      expect(cloud.requests[1].path).toBe('/v1/moderation/audio');
-      expect(cloud.requests[1].form!.get('language')).toBe('en');
-      expect(cloud.requests[1].form!.has('session_id')).toBe(false);
+      assert.equal(audio.result!.evidence.yesProbability, 0.01);
+      assert.deepEqual(audio.result!.usage, { audioSamples: 16000, sampleRate: 16000 });
+      assert.equal(cloud.requests[1].path, '/v1/moderation/audio');
+      assert.equal(cloud.requests[1].form!.get('language'), 'en');
+      assert.equal(cloud.requests[1].form!.has('session_id'), false);
 
       await cloud.client.moderation.videoFrame({
         image: Buffer.from([9]),
         idempotencyKey: 'm-2',
         webrtcSessionId: 'w1',
       });
-      expect(cloud.requests[2].path).toBe('/v1/moderation/video-frame');
-      expect(cloud.requests[2].form!.get('session_id')).toBe('w1');
-      expect((cloud.requests[2].form!.get('image') as File).size).toBe(1);
+      assert.equal(cloud.requests[2].path, '/v1/moderation/video-frame');
+      assert.equal(cloud.requests[2].form!.get('session_id'), 'w1');
+      assert.equal((cloud.requests[2].form!.get('image') as File).size, 1);
     } finally {
       cloud.close();
     }
@@ -367,17 +369,20 @@ describe('CloudClient requests', () => {
   it('checks idempotency keys before sending anything', async () => {
     const cloud = await startCloud(() => ({ status: 200, body: {} }));
     try {
-      await expect(
+      await assert.rejects(
         cloud.client.translate({ q: 'x', target: 'es', idempotencyKey: 'has space' }),
-      ).rejects.toThrow('idempotencyKey');
-      await expect(
+        /idempotencyKey/,
+      );
+      await assert.rejects(
         cloud.client.transcriptions.create({ file: Buffer.from('a'), idempotencyKey: '' }),
-      ).rejects.toThrow('idempotencyKey');
+        /idempotencyKey/,
+      );
       // File jobs take any printable ASCII; requests do not take a colon.
-      await expect(
+      await assert.rejects(
         cloud.client.moderation.videoFrame({ image: Buffer.from('a'), idempotencyKey: 'a:b' }),
-      ).rejects.toThrow('idempotencyKey');
-      expect(cloud.requests).toHaveLength(0);
+        /idempotencyKey/,
+      );
+      assert.equal(cloud.requests.length, 0);
     } finally {
       cloud.close();
     }
@@ -394,14 +399,15 @@ describe('CloudClient requests', () => {
       body: { error: 'backend_rejected', detail },
     }));
     try {
-      await expect(
+      await assert.rejects(
         cloud.client.wav.create({
           text: '<speak>Hello <emphasis>world</emphasis></speak>',
           inputFormat: 'ssml',
           idempotencyKey: 'k',
         }),
-      ).rejects.toMatchObject({ status: 422, code: 'backend_rejected', detail });
-      await expect(cloud.client.vision.get('v1')).rejects.toMatchObject({ detail });
+        { status: 422, code: 'backend_rejected', detail },
+      );
+      await assert.rejects(cloud.client.vision.get('v1'), { detail });
     } finally {
       cloud.close();
     }
@@ -421,9 +427,11 @@ describe('CloudClient requests', () => {
       const err = await cloud.client.transcriptions
         .create({ file: Buffer.from('a'), idempotencyKey: 'k' })
         .catch((e) => e);
-      expect(err).toBeInstanceOf(CloudApiError);
-      expect(err).toMatchObject({ status: 402, code: 'insufficient_balance', id: 'job-9' });
-      await expect(cloud.client.vision.get('v1')).rejects.toMatchObject({
+      assert.ok(err instanceof CloudApiError);
+      assert.equal(err.status, 402);
+      assert.equal(err.code, 'insufficient_balance');
+      assert.equal(err.id, 'job-9');
+      await assert.rejects(cloud.client.vision.get('v1'), {
         status: 429,
         code: 'inference_capacity',
         retryAfter: 1,
@@ -440,13 +448,13 @@ class FakeSocket implements ModerationSocket {
 
   closed = false;
 
-  private listeners: Record<string, ((event: any) => void)[]> = {};
+  private listeners: Record<string, ((event: unknown) => void)[]> = {};
 
   constructor(private readonly onSend: (socket: FakeSocket, data: string | ArrayBuffer) => void) {
     setTimeout(() => this.emit('open', {}), 0);
   }
 
-  addEventListener(type: string, listener: (event: any) => void): void {
+  addEventListener(type: string, listener: (event: unknown) => void): void {
     (this.listeners[type] ??= []).push(listener);
   }
 
@@ -486,7 +494,7 @@ describe('Moderation stream', () => {
     }));
     try {
       const ticket = await cloud.client.moderation.streamTicket();
-      expect(ticket).toEqual({
+      assert.deepEqual(ticket, {
         token: 'ticket',
         websocketUrl: `${cloud.url.replace('http:', 'ws:')}/v1/moderation/stream`,
         expiresAt: new Date('2030-01-01T00:10:00Z'),
@@ -497,8 +505,8 @@ describe('Moderation stream', () => {
         channels: 1,
         maxAudioSeconds: 30,
       });
-      expect(cloud.requests[0].method).toBe('POST');
-      expect(cloud.requests[0].path).toBe('/v1/moderation/streams');
+      assert.equal(cloud.requests[0].method, 'POST');
+      assert.equal(cloud.requests[0].path, '/v1/moderation/streams');
     } finally {
       cloud.close();
     }
@@ -517,9 +525,10 @@ describe('Moderation stream', () => {
   };
 
   it('authenticates, then sends one item at a time and maps results and errors', async () => {
-    let metadata: any;
+    let metadata: { id: string } | undefined;
     const socket = new FakeSocket((self, data) => {
       if (typeof data !== 'string') {
+        assert.ok(metadata);
         self.reply(
           metadata.id === 'bad'
             ? { type: 'error', id: 'bad', http_status: 402, error: 'insufficient_balance' }
@@ -529,36 +538,34 @@ describe('Moderation stream', () => {
       }
       const value = JSON.parse(data);
       if (value.type === 'auth') {
-        expect(value.token).toBe('ticket');
+        assert.equal(value.token, 'ticket');
         self.reply({ type: 'ready', protocol: 'dtelecom.moderation.v1', max_inflight: 1 });
       } else {
         metadata = value;
       }
     });
     const stream = await ModerationStream.connect(ticket, (url) => {
-      expect(url).toBe(ticket.websocketUrl);
+      assert.equal(url, ticket.websocketUrl);
       return socket;
     });
 
     const first = stream.sendAudio('a-1', Buffer.alloc(32000));
-    await expect(stream.sendAudio('a-2', Buffer.alloc(2))).rejects.toThrow('previous');
+    await assert.rejects(stream.sendAudio('a-2', Buffer.alloc(2)), /previous/);
     const result = await first;
-    expect(result.result!.transcript).toBe('hello');
-    expect(metadata).toEqual({ id: 'a-1', kind: 'audio', language: 'en' });
+    assert.equal(result.result!.transcript, 'hello');
+    assert.deepEqual(metadata, { id: 'a-1', kind: 'audio', language: 'en' });
 
-    await expect(stream.sendVideoFrame('bad', Buffer.from([1]))).rejects.toMatchObject({
+    await assert.rejects(stream.sendVideoFrame('bad', Buffer.from([1])), {
       name: 'CloudApiError',
       status: 402,
       code: 'insufficient_balance',
       id: 'bad',
     });
-    await expect(stream.sendAudio('odd', Buffer.alloc(3))).rejects.toThrow(
-      'invalid moderation media',
-    );
+    await assert.rejects(stream.sendAudio('odd', Buffer.alloc(3)), /invalid moderation media/);
 
     stream.close();
-    expect(socket.closed).toBe(true);
-    await expect(stream.sendAudio('late', Buffer.alloc(2))).rejects.toThrow('closed');
+    assert.equal(socket.closed, true);
+    await assert.rejects(stream.sendAudio('late', Buffer.alloc(2)), /closed/);
   });
 
   it('rejects a connection the server refuses', async () => {
@@ -567,7 +574,10 @@ describe('Moderation stream', () => {
         self.reply({ type: 'error', error: 'invalid_token' });
       }
     });
-    await expect(ModerationStream.connect(ticket, () => socket)).rejects.toThrow('invalid_token');
-    expect(socket.closed).toBe(true);
+    await assert.rejects(
+      ModerationStream.connect(ticket, () => socket),
+      /invalid_token/,
+    );
+    assert.equal(socket.closed, true);
   });
 });

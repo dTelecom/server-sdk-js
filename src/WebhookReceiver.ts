@@ -36,7 +36,7 @@ export class WebhookReceiver {
    * @param _apiKey ignored, kept so 3.x call sites compile
    * @param _apiSecret ignored
    */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars, @typescript-eslint/no-useless-constructor, no-useless-constructor
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars, @typescript-eslint/no-useless-constructor
   constructor(_apiKey?: string, _apiSecret?: string) {}
 
   private static decodePayload(token: string): Record<string, unknown> {

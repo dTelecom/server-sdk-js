@@ -286,7 +286,7 @@ export class RoomServiceClient {
     identity: string,
     method: string,
     body: unknown,
-  ): Promise<any> {
+  ): Promise<unknown> {
     const nodes = await this.liveNodes(room);
     let target = nodes.apiUrls[0];
     if (nodes.apiUrls.length > 1) {
@@ -301,7 +301,7 @@ export class RoomServiceClient {
    * Runs a room-wide call on the first hosting node that answers. A client error (4xx) is final;
    * an unreachable node or a server error moves on to the next node.
    */
-  private async onAnyNode(nodes: AdminToken, method: string, body: unknown): Promise<any> {
+  private async onAnyNode(nodes: AdminToken, method: string, body: unknown): Promise<unknown> {
     let firstError: unknown;
     for (const apiUrl of nodes.apiUrls) {
       try {
@@ -316,9 +316,14 @@ export class RoomServiceClient {
     throw firstError;
   }
 
-  private async call(apiUrl: string, token: string, method: string, body: unknown): Promise<any> {
+  private async call(
+    apiUrl: string,
+    token: string,
+    method: string,
+    body: unknown,
+  ): Promise<unknown> {
     try {
-      return await new TwirpRpc(apiUrl, livekitPackage).request<any>(svc, method, body, {
+      return await new TwirpRpc(apiUrl, livekitPackage).request<unknown>(svc, method, body, {
         Authorization: `Bearer ${token}`,
       });
     } catch (err) {

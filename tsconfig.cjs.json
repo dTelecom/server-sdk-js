@@ -4,10 +4,5 @@
     "module": "commonjs",
     "outDir": "./dist/cjs",
     "declaration": false
-  },
-  "ts-node": {
-    "compilerOptions": {
-      "module": "commonjs"
-    }
   }
-} 
+}

@@ -34,11 +34,11 @@
     "build:watch": "tsc --watch",
     "build-docs": "typedoc",
     "proto": "./generate-proto.sh",
-    "lint": "eslint .",
+    "lint": "eslint src",
     "format": "prettier --write src",
     "format:check": "prettier --check src",
     "prepare": "npm run build",
-    "test": "jest --config jest.config.cjs"
+    "test": "tsc -p tsconfig.test.json && node --test --experimental-test-coverage --test-coverage-include=\".test-build/**/*.js\" --test-coverage-exclude=\"**/*.test.js\" \".test-build/**/*.test.js\""
   },
   "dependencies": {
     "@solana/addresses": "5.5.1",
@@ -50,25 +50,22 @@
     "protobufjs": "^7.6.6"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@solana/rpc-types": "5.5.1",
-    "@types/bs58": "^4.0.4",
-    "@types/jest": "^29.5.12",
-    "@typescript-eslint/eslint-plugin": "^4.29.1",
-    "eslint": "^7.32.0",
-    "eslint-config-airbnb-typescript": "^12.3.1",
-    "eslint-config-prettier": "^8.5.0",
-    "eslint-plugin-import": "^2.32.0",
-    "jest": "^30.2.0",
-    "prettier": "^2.6.2",
-    "ts-jest": "^29.4.6",
-    "ts-loader": "^8.0.11",
-    "ts-node": "^9.1.1",
+    "@types/node": "^20.0.0",
+    "eslint": "^10.16.0",
+    "prettier": "^3.10.2",
     "ts-proto": "^1.131.0",
     "typedoc": "^0.28.16",
     "typescript": "5.9.x",
-    "@types/node": "^20.0.0"
+    "typescript-eslint": "^8.75.0"
   },
   "engines": {
     "node": ">=20.18.0"
+  },
+  "overrides": {
+    "typedoc@^0.28.16": {
+      "minimatch": "6.2.3"
+    }
   }
 }

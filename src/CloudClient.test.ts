@@ -1,16 +1,18 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
 import http from 'http';
 import type { AddressInfo } from 'net';
 
 import { CloudApiError, CloudClient, durationToMinutes } from './CloudClient';
 
-type Recorded = { path: string; authorization?: string; body: any };
+type Recorded = { path: string; authorization?: string; body: unknown };
 
 /** A stub of the cloud that records requests and answers from a script. */
 function startCloud(
   answer: (
     path: string,
-    body: any,
-  ) => { status: number; body: any; headers?: Record<string, string> },
+    body: Record<string, unknown>,
+  ) => { status: number; body: unknown; headers?: Record<string, string> },
 ) {
   const requests: Recorded[] = [];
   const server = http.createServer((req, res) => {
@@ -36,19 +38,19 @@ function startCloud(
 
 describe('durationToMinutes', () => {
   it('rounds seconds up to minutes and parses units', () => {
-    expect(durationToMinutes(undefined, 6 * 3600)).toBe(360);
-    expect(durationToMinutes(90, 0)).toBe(2);
-    expect(durationToMinutes('90s', 0)).toBe(2);
-    expect(durationToMinutes('30m', 0)).toBe(30);
-    expect(durationToMinutes('12h', 0)).toBe(720);
-    expect(durationToMinutes('1 day', 0)).toBe(1440);
-    expect(durationToMinutes('2 hours', 0)).toBe(120);
+    assert.equal(durationToMinutes(undefined, 6 * 3600), 360);
+    assert.equal(durationToMinutes(90, 0), 2);
+    assert.equal(durationToMinutes('90s', 0), 2);
+    assert.equal(durationToMinutes('30m', 0), 30);
+    assert.equal(durationToMinutes('12h', 0), 720);
+    assert.equal(durationToMinutes('1 day', 0), 1440);
+    assert.equal(durationToMinutes('2 hours', 0), 120);
   });
 
   it('rejects nonsense and more than a day', () => {
-    expect(() => durationToMinutes('soon', 0)).toThrow('invalid duration');
-    expect(() => durationToMinutes(0, 0)).toThrow('invalid duration');
-    expect(() => durationToMinutes('25h', 0)).toThrow('24 hour');
+    assert.throws(() => durationToMinutes('soon', 0), /invalid duration/);
+    assert.throws(() => durationToMinutes(0, 0), /invalid duration/);
+    assert.throws(() => durationToMinutes('25h', 0), /24 hour/);
   });
 });
 
@@ -57,12 +59,12 @@ describe('CloudClient', () => {
     delete process.env.DTELECOM_API_KEY;
     delete process.env.DTELECOM_API_SECRET;
     delete process.env.DTELECOM_CLOUD_URL;
-    expect(() => new CloudClient({})).toThrow('apiKey and apiSecret');
-    expect(() => new CloudClient({ apiKey: 'k', apiSecret: 's' })).toThrow('baseUrl');
+    assert.throws(() => new CloudClient({}), /apiKey and apiSecret/);
+    assert.throws(() => new CloudClient({ apiKey: 'k', apiSecret: 's' }), /baseUrl/);
     process.env.DTELECOM_API_KEY = 'k';
     process.env.DTELECOM_API_SECRET = 's';
     process.env.DTELECOM_CLOUD_URL = 'https://cloud.example/';
-    expect(() => new CloudClient()).not.toThrow();
+    assert.doesNotThrow(() => new CloudClient());
     delete process.env.DTELECOM_API_KEY;
     delete process.env.DTELECOM_API_SECRET;
     delete process.env.DTELECOM_CLOUD_URL;
@@ -113,16 +115,21 @@ describe('CloudClient', () => {
         final: true,
         coveredByAddon: false,
       };
-      expect(await client.getSession('stt-1')).toEqual(expected);
+      assert.deepEqual(await client.getSession('stt-1'), expected);
       const list = await client.listSessions('my call', {
         since: new Date('2030-01-01T00:00:00Z'),
         limit: 10,
       });
-      expect(list).toEqual({ sessions: [expected], totalMicrocredits: '4000', totalUsd: '0.004' });
-      expect(cloud.requests[1].path).toBe(
+      assert.deepEqual(list, {
+        sessions: [expected],
+        totalMicrocredits: '4000',
+        totalUsd: '0.004',
+      });
+      assert.equal(
+        cloud.requests[1].path,
         '/v1/sessions?room=my+call&since=2030-01-01T00%3A00%3A00.000Z&limit=10',
       );
-      await expect(client.getSession('none')).rejects.toMatchObject({
+      await assert.rejects(client.getSession('none'), {
         status: 404,
         code: 'session_not_found',
       });
@@ -182,7 +189,7 @@ describe('CloudClient', () => {
         webhookUrls: ['https://app.example/webhook'],
         grants: { canPublish: false, roomAdmin: true },
       });
-      expect(token).toEqual({
+      assert.deepEqual(token, {
         token: 'tok',
         wsUrl: 'wss://node.example',
         fallbackUrls: ['wss://node.example', 'wss://second.example'],
@@ -190,8 +197,8 @@ describe('CloudClient', () => {
         region: 'Frankfurt',
         expiresAt: new Date('2030-01-01T00:00:00Z'),
       });
-      expect(cloud.requests[0].authorization).toBe('Bearer key:secret');
-      expect(cloud.requests[0].body).toEqual({
+      assert.equal(cloud.requests[0].authorization, 'Bearer key:secret');
+      assert.deepEqual(cloud.requests[0].body, {
         room_name: 'room1',
         identity: 'alice',
         duration_minutes: 720,
@@ -203,30 +210,30 @@ describe('CloudClient', () => {
       });
 
       const minimal = await client.createToken({ room: 'room1', identity: 'bob' });
-      expect(minimal.sessionId).toBe('sess-1');
-      expect(cloud.requests[1].body).toEqual({
+      assert.equal(minimal.sessionId, 'sess-1');
+      assert.deepEqual(cloud.requests[1].body, {
         room_name: 'room1',
         identity: 'bob',
         duration_minutes: 360,
       });
 
       const extended = await client.extendToken('sess-1', '15m');
-      expect(extended).toEqual({
+      assert.deepEqual(extended, {
         token: 'tok2',
         wsUrl: 'wss://node.example',
         fallbackUrls: ['wss://node.example'],
         region: 'Frankfurt',
         expiresAt: new Date('2030-01-02T00:00:00Z'),
       });
-      expect(cloud.requests[2].body).toEqual({ session_id: 'sess-1', additional_minutes: 15 });
+      assert.deepEqual(cloud.requests[2].body, { session_id: 'sess-1', additional_minutes: 15 });
 
       const admin = await client.adminToken('room1');
-      expect(admin).toEqual({
+      assert.deepEqual(admin, {
         token: 'admin',
         apiUrls: [],
         expiresAt: new Date('2030-01-01T00:10:00Z'),
       });
-      expect(cloud.requests[3].body).toEqual({ room_name: 'room1' });
+      assert.deepEqual(cloud.requests[3].body, { room_name: 'room1' });
     } finally {
       cloud.close();
     }
@@ -247,20 +254,20 @@ describe('CloudClient', () => {
     try {
       const client = new CloudClient({ apiKey: 'key', apiSecret: 'secret', baseUrl: cloud.url });
 
-      await expect(client.createToken({ room: 'r', identity: 'poor' })).rejects.toMatchObject({
+      await assert.rejects(client.createToken({ room: 'r', identity: 'poor' }), {
         name: 'CloudApiError',
         status: 402,
         code: 'insufficient_balance',
         retryAfter: undefined,
       });
-      await expect(client.createToken({ room: 'r', identity: 'wait' })).rejects.toMatchObject({
+      await assert.rejects(client.createToken({ room: 'r', identity: 'wait' }), {
         status: 503,
         code: 'nodes_unavailable',
         retryAfter: 30,
       });
       const err = await client.createToken({ room: 'r', identity: 'x' }).catch((e) => e);
-      expect(err).toBeInstanceOf(CloudApiError);
-      expect(err.code).toBe('http_500');
+      assert.ok(err instanceof CloudApiError);
+      assert.equal(err.code, 'http_500');
     } finally {
       cloud.close();
     }

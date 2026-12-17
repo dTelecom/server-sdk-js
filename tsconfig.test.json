@@ -1,13 +1,11 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "module": "commonjs",
-    "moduleResolution": "node",
-    "allowJs": true,
-    "esModuleInterop": true,
-    "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true
+    "outDir": "./.test-build",
+    "rootDir": "./src",
+    "declaration": false,
+    "noEmitOnError": true
   },
-  "include": ["src/**/*", "**/*.test.ts"],
-  "exclude": ["node_modules", "dist"]
-} 
+  "include": ["src/**/*.ts"],
+  "exclude": ["node_modules"]
+}

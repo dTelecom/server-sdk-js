@@ -53,13 +53,7 @@ export interface ExtendedTTSSession {
 // ---- File jobs (transcription and WAV synthesis) ----
 
 export type JobStatus =
-  | 'uploading'
-  | 'queued'
-  | 'running'
-  | 'completed'
-  | 'failed'
-  | 'cancelled'
-  | 'deleted';
+  'uploading' | 'queued' | 'running' | 'completed' | 'failed' | 'cancelled' | 'deleted';
 
 export interface CreateTranscriptionOptions {
   /** Audio or video, up to 256 MiB. */

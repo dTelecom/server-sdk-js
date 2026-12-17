@@ -1,5 +1,5 @@
 docs
-jest.config.js
+.test-build/
 tsconfig.json
 src
 .prettierrc

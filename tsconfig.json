@@ -19,8 +19,7 @@
     "node_modules",
     "dist",
     "**/*.test.ts",
-    "**/*.spec.ts",
-    "jest.setup.js"
+    "**/*.spec.ts"
   ],
   "typedocOptions": {
     "entryPoints": ["src/index.ts"],
