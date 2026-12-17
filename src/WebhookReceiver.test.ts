@@ -73,6 +73,32 @@ describe('WebhookReceiver', () => {
     ).rejects.toThrow();
   });
 
+  it('rechecks expiration on a previously verified webhook without iat', async () => {
+    const now = Math.floor(Date.now() / 1000);
+    const signer = createSigner({
+      algorithm: 'EdDSA',
+      key: nodeKeys.privateKey.export({ type: 'pkcs8', format: 'pem' }) as string,
+      iss: nodeKey,
+      noTimestamp: true,
+    });
+    const token = signer({
+      exp: now + 30,
+      sha256: crypto.createHash('sha256').update(body).digest('base64'),
+    });
+    expect(JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString())).not.toHaveProperty(
+      'iat',
+    );
+    await expect(receiver.receive(body, token)).resolves.toMatchObject({ id: 'EV_1' });
+    const clock = jest.spyOn(Date, 'now').mockReturnValue((now + 91) * 1000);
+    try {
+      await expect(receiver.receive(body, token)).rejects.toMatchObject({
+        code: 'FAST_JWT_EXPIRED',
+      });
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it('accepts a Bearer prefix', async () => {
     const event = await receiver.receive(body, `Bearer ${sign(nodeKeys, nodeKey, body)}`);
     expect(event.room?.name).toBe('mytestroom');

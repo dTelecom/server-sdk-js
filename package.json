@@ -1,6 +1,6 @@
 {
   "name": "@dtelecom/server-sdk-js",
-  "version": "4.4.1",
+  "version": "4.4.2",
   "description": "dTelecom Cloud server SDK: participant tokens, room administration, webhooks and hosted AI services",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -43,11 +43,11 @@
   "dependencies": {
     "@solana/addresses": "5.5.1",
     "@solana/rpc": "5.5.1",
-    "axios": "^1.13.5",
+    "axios": "^1.20.0",
     "bs58": "^5.0.0",
     "camelcase-keys": "^7.0.0",
-    "fast-jwt": "^5.0.5",
-    "protobufjs": "^7.5.0"
+    "fast-jwt": "6.3.8",
+    "protobufjs": "^7.6.6"
   },
   "devDependencies": {
     "@solana/rpc-types": "5.5.1",

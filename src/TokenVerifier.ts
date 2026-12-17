@@ -27,6 +27,7 @@ export class TokenVerifier {
 
     this.verifyJwt = createVerifier({
       algorithms: ['EdDSA'],
+      cache: false,
       key: publicKeyPem as string,
       allowedIss: publicKey,
       // A node's clock can run a little ahead of or behind this server's.

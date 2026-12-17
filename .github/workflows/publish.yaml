@@ -1,7 +1,6 @@
 name: Release build
 
-# Builds the package and docs for a version tag. The npm publish itself is done by a package
-# owner with `npm publish --otp=<code>`: the account has 2FA and the repo holds no npm token.
+# Build documentation only. Use npm-release.yml to stage a candidate for maintainer approval.
 
 # Controls when the action will run.
 on:
