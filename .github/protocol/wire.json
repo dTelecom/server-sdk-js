@@ -1,0 +1,21 @@
+{
+  "room": {
+    "hex": "0a03524d315a04726f6f6d",
+    "sid": "RM1",
+    "key": "room"
+  },
+  "participant": {
+    "hex": "0a035041311203626f627001782a",
+    "sid": "PA1",
+    "identity": "bob",
+    "relayed": true,
+    "rttMs": 42
+  },
+  "local": {
+    "hex": "0a035041321203616e6e",
+    "sid": "PA2",
+    "identity": "ann",
+    "relayed": false,
+    "rttMs": 0
+  }
+}

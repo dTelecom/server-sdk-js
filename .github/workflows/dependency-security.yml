@@ -19,6 +19,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Check protocol source and pinned revision
+        run: |
+          test "$(git config --file .gitmodules --get-all submodule.protocol.path)" = protocol
+          test "$(git config --file .gitmodules --get-all submodule.protocol.url)" = https://github.com/dTelecom/protocol
+          test "$(git ls-tree HEAD -- protocol | cut -f1)" = "160000 commit 570872bd5bbd503945abd535250fee922e75c655"
       - name: Scan the committed lockfile including build tools
         run: |
           curl -fsSL --retry 3 https://github.com/google/osv-scanner/releases/download/v2.8.0/osv-scanner_linux_amd64 -o "$RUNNER_TEMP/osv"
